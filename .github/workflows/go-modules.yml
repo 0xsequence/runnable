@@ -2,7 +2,7 @@ name: Go modules
 
 # PR gate: go.sum matches the checksum database and go.mod/go.sum are tidy.
 # No path filter: a code-only change can drop the last import of a module,
-# which `go mod tidy -diff` then reports.
+# which the tidy check then reports.
 on:
   pull_request:
 
@@ -26,4 +26,9 @@ jobs:
           go-version-file: go.mod
           cache: false
       - run: go mod verify
-      - run: go mod tidy -diff
+      # Not `go mod tidy -diff`: that flag needs Go 1.23 and this repo has
+      # modules on older Go versions.
+      - run: |
+          go mod tidy
+          git diff --exit-code -- go.mod go.sum
+          test -z "$(git status --porcelain -- go.mod go.sum)"
